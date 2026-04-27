@@ -1,0 +1,31 @@
+company_id,plan_id,company_address,company_name
+1,25,"101 Market St, City 1, USA",Northwind Analytics
+2,18,"102 Market St, City 2, USA",BluePeak Health
+3,25,"103 Market St, City 3, USA",Summit Retail Group
+4,35,"104 Market St, City 4, USA",Atlas Manufacturing
+5,13,"105 Market St, City 5, USA",Riverstone Energy
+6,25,"106 Market St, City 6, USA",Skyline Logistics
+7,38,"107 Market St, City 7, USA",Pioneer Biotech
+8,33,"108 Market St, City 8, USA",Lighthouse Media
+9,33,"109 Market St, City 9, USA",Vertex Finance
+10,20,"110 Market St, City 10, USA",Redwood Education
+11,40,"111 Market St, City 11, USA",Nimbus Security
+12,5,"112 Market St, City 12, USA",Crescent Mobility
+13,8,"113 Market St, City 13, USA",Harbor Hospitality
+14,4,"114 Market St, City 14, USA",Orchid Telecom
+15,28,"115 Market St, City 15, USA",Zenith Foods
+16,39,"116 Market St, City 16, USA",Apex Legal Solutions
+17,34,"117 Market St, City 17, USA",TerraBuild
+18,29,"118 Market St, City 18, USA",Pulse Marketing
+19,9,"119 Market St, City 19, USA",Silverline Aerospace
+20,13,"120 Market St, City 20, USA",Maple Civic Systems
+21,14,"121 Market St, City 21, USA",BrightForge Labs
+22,34,"122 Market St, City 22, USA",Oakwell Insurance
+23,34,"123 Market St, City 23, USA",Delta Waterworks
+24,35,"124 Market St, City 24, USA",Westbridge Motors
+25,4,"125 Market St, City 25, USA",Helio Solar
+26,39,"126 Market St, City 26, USA",Crystal Commerce
+27,23,"127 Market St, City 27, USA",IronGate Systems
+28,18,"128 Market St, City 28, USA",Evergreen Pharma
+29,14,"129 Market St, City 29, USA",Quantum Freight
+30,19,"130 Market St, City 30, USA",Beacon HR

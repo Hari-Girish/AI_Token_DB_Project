@@ -1,0 +1,41 @@
+plan_id,vendor_id,max_prompts_per_week,price_per_token,plan_name,discount_percentage
+1,1,500,0.0045,OpenAI Starter,
+2,1,800,0.0047,OpenAI Basic,
+3,1,5000,0.0032,OpenAI Team,
+4,1,12000,0.0022,OpenAI Business,5
+5,1,75000,0.0012,OpenAI Enterprise,30
+6,2,500,0.0045,Anthropic Starter,
+7,2,800,0.0045,Anthropic Basic,
+8,2,5000,0.0030,Anthropic Team,
+9,2,20000,0.0022,Anthropic Business,5
+10,2,50000,0.0012,Anthropic Enterprise,25
+11,3,600,0.0047,Google DeepMind Starter,
+12,3,800,0.0045,Google DeepMind Basic,
+13,3,7500,0.0032,Google DeepMind Team,
+14,3,20000,0.0022,Google DeepMind Business,12.5
+15,3,50000,0.0012,Google DeepMind Enterprise,20
+16,4,400,0.0047,Cohere Starter,
+17,4,1200,0.0046,Cohere Basic,
+18,4,3000,0.0032,Cohere Team,
+19,4,12000,0.0020,Cohere Business,12.5
+20,4,30000,0.0013,Cohere Enterprise,15
+21,5,600,0.0045,Mistral AI Starter,
+22,5,1000,0.0047,Mistral AI Basic,
+23,5,5000,0.0031,Mistral AI Team,
+24,5,20000,0.0022,Mistral AI Business,7.5
+25,5,50000,0.0013,Mistral AI Enterprise,30
+26,6,400,0.0045,Meta AI Starter,
+27,6,1200,0.0045,Meta AI Basic,
+28,6,5000,0.0032,Meta AI Team,
+29,6,12000,0.0020,Meta AI Business,5
+30,6,50000,0.0014,Meta AI Enterprise,20
+31,7,500,0.0046,xAI Starter,
+32,7,1000,0.0045,xAI Basic,
+33,7,7500,0.0032,xAI Team,
+34,7,15000,0.0020,xAI Business,10
+35,7,30000,0.0014,xAI Enterprise,25
+36,8,400,0.0045,Aleph Alpha Starter,
+37,8,1200,0.0045,Aleph Alpha Basic,
+38,8,5000,0.0032,Aleph Alpha Team,
+39,8,20000,0.0021,Aleph Alpha Business,5
+40,8,30000,0.0012,Aleph Alpha Enterprise,15

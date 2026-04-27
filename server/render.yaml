@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: token-tracker-api
+    runtime: docker
+    plan: starter
+    rootDir: server
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: PORT
+        value: 3001
+      - key: SQLITE_DB_PATH
+        value: /var/data/database.db
+      - key: CLIENT_ORIGIN
+        sync: false
+    disk:
+      name: token-tracker-sqlite
+      mountPath: /var/data
+      sizeGB: 1
