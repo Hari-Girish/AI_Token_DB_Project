@@ -9,7 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/employees")
 public class EmployeeController {
   private final JdbcTemplate jdbcTemplate;
+  private final TransactionTemplate transactionTemplate;
 
-  public EmployeeController(JdbcTemplate jdbcTemplate) {
+  public EmployeeController(JdbcTemplate jdbcTemplate, TransactionTemplate transactionTemplate) {
     this.jdbcTemplate = jdbcTemplate;
+    this.transactionTemplate = transactionTemplate;
   }
 
   @GetMapping
@@ -111,7 +113,6 @@ public class EmployeeController {
   }
 
   @PostMapping("/log-prompt")
-  @Transactional
   public ResponseEntity<Map<String, Object>> logPrompt(@RequestBody Map<String, Object> body) {
     Integer promptId = optionalInteger(body, "prompt_id");
     Integer modelId = requireInteger(body, "model_id");
@@ -121,17 +122,28 @@ public class EmployeeController {
     Integer chatHistoryId = optionalInteger(body, "chat_history_id");
     String usageType = optionalString(body, "usage_type");
 
-    Integer savedPromptId = promptId != null
-        ? insertPromptWithId(promptId, modelId, promptDate, tokenUsage, promptTime)
-        : insertPrompt(modelId, promptDate, tokenUsage, promptTime);
+    return transactionTemplate.execute(status -> {
+      try {
+        jdbcTemplate.update("BEGIN TRANSACTION");
 
-    Integer savedChatHistoryId = chatHistoryId != null
-        ? insertChatHistoryWithId(chatHistoryId, savedPromptId, usageType)
-        : insertChatHistory(savedPromptId, usageType);
+        Integer savedPromptId = promptId != null
+            ? insertPromptWithId(promptId, modelId, promptDate, tokenUsage, promptTime)
+            : insertPrompt(modelId, promptDate, tokenUsage, promptTime);
 
-    return ResponseEntity.status(HttpStatus.CREATED).body(Map.<String, Object>of(
-        "prompt_id", savedPromptId,
-        "chat_history_id", savedChatHistoryId));
+        Integer savedChatHistoryId = chatHistoryId != null
+            ? insertChatHistoryWithId(chatHistoryId, savedPromptId, usageType)
+            : insertChatHistory(savedPromptId, usageType);
+
+        jdbcTemplate.update("COMMIT");
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.<String, Object>of(
+            "prompt_id", savedPromptId,
+            "chat_history_id", savedChatHistoryId));
+      } catch (Exception e) {
+        jdbcTemplate.update("ROLLBACK");
+        throw e;
+      }
+    });
   }
 
   private Integer insertPromptWithId(

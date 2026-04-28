@@ -1,0 +1,18 @@
+-- TRANSACTION: Upgrade a personal user's plan atomically
+-- Updates PersonalUser ssn '101-11-1001' to the OpenAI Business plan (plan_id = 4)
+-- and logs the change as a new prompt + chat history entry.
+-- If any step fails, ROLLBACK undoes all changes.
+
+BEGIN TRANSACTION;
+
+UPDATE PersonalUser
+SET plan_id = 4
+WHERE ssn = '101-11-1001';
+
+INSERT INTO Prompt (prompt_id, model_id, prompt_date, token_usage, prompt_time)
+VALUES (42, 4, '2026-04-28', 512, '11:00:00');
+
+INSERT INTO ChatHistory (chat_history_id, prompt_id, usage_type)
+VALUES (42, 42, 'work');
+
+COMMIT;

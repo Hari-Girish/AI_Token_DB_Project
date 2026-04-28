@@ -7,7 +7,7 @@ import java.util.Optional;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,9 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/companies")
 public class CompanyController {
   private final JdbcTemplate jdbcTemplate;
+  private final TransactionTemplate transactionTemplate;
 
-  public CompanyController(JdbcTemplate jdbcTemplate) {
+  public CompanyController(JdbcTemplate jdbcTemplate, TransactionTemplate transactionTemplate) {
     this.jdbcTemplate = jdbcTemplate;
+    this.transactionTemplate = transactionTemplate;
   }
 
   @GetMapping
@@ -92,44 +94,54 @@ public class CompanyController {
   }
 
   @PostMapping("/onboard")
-  @Transactional
   public ResponseEntity<OnboardResponse> onboardCompany(@RequestBody OnboardRequest request) {
-    jdbcTemplate.update(
-        """
-        INSERT INTO Plan (
-          plan_id, vendor_id, max_prompts_per_week, price_per_token, plan_name, discount_percentage
-        )
-        VALUES (?, ?, ?, ?, ?, ?)
-        """,
-        request.plan_id(),
-        request.vendor_id(),
-        request.max_prompts_per_week(),
-        request.price_per_token(),
-        request.plan_name(),
-        request.discount_percentage());
+    return transactionTemplate.execute(status -> {
+      try {
+        jdbcTemplate.update("BEGIN TRANSACTION");
 
-    jdbcTemplate.update(
-        """
-        INSERT INTO Company (company_id, plan_id, company_address, company_name)
-        VALUES (?, ?, ?, ?)
-        """,
-        request.company_id(),
-        request.plan_id(),
-        request.company_address(),
-        request.company_name());
+        jdbcTemplate.update(
+            """
+            INSERT INTO Plan (
+              plan_id, vendor_id, max_prompts_per_week, price_per_token, plan_name, discount_percentage
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            request.plan_id(),
+            request.vendor_id(),
+            request.max_prompts_per_week(),
+            request.price_per_token(),
+            request.plan_name(),
+            request.discount_percentage());
 
-    jdbcTemplate.update(
-        """
-        INSERT INTO Department (department_id, company_id, region, department_name)
-        VALUES (?, ?, ?, ?)
-        """,
-        request.department_id(),
-        request.company_id(),
-        request.region(),
-        request.department_name());
+        jdbcTemplate.update(
+            """
+            INSERT INTO Company (company_id, plan_id, company_address, company_name)
+            VALUES (?, ?, ?, ?)
+            """,
+            request.company_id(),
+            request.plan_id(),
+            request.company_address(),
+            request.company_name());
 
-    return ResponseEntity.created(URI.create("/api/companies/" + request.company_id()))
-        .body(new OnboardResponse(request.plan_id(), request.company_id(), request.department_id()));
+        jdbcTemplate.update(
+            """
+            INSERT INTO Department (department_id, company_id, region, department_name)
+            VALUES (?, ?, ?, ?)
+            """,
+            request.department_id(),
+            request.company_id(),
+            request.region(),
+            request.department_name());
+
+        jdbcTemplate.update("COMMIT");
+
+        return ResponseEntity.created(URI.create("/api/companies/" + request.company_id()))
+            .body(new OnboardResponse(request.plan_id(), request.company_id(), request.department_id()));
+      } catch (Exception e) {
+        jdbcTemplate.update("ROLLBACK");
+        throw e;
+      }
+    });
   }
 
   private Optional<CompanyResponse> findCompany(int id) {

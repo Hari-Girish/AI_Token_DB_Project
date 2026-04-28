@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { runSqlQuery } from '../api/sql';
+import { runSqlQuery, runSqlTransaction } from '../api/sql';
 
 const starterSql = `SELECT vendor_id, vendor_name, vendor_address
 FROM Vendors
@@ -17,12 +17,14 @@ export default function SqlConsole() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const isTransaction = sql.trim().toUpperCase().startsWith('BEGIN');
+
   const run = async () => {
     setLoading(true);
     setError('');
 
     try {
-      setResult(await runSqlQuery(sql));
+      setResult(isTransaction ? await runSqlTransaction(sql) : await runSqlQuery(sql));
     } catch (err) {
       setResult(null);
       setError(err.response?.data?.error || 'SQL query failed.');
@@ -40,7 +42,7 @@ export default function SqlConsole() {
         <div>
           <h1 className="text-2xl font-bold text-slate-950">SQL Console</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Run read-only SQL against the token usage database.
+            Run SELECT queries or BEGIN TRANSACTION blocks against the token usage database.
           </p>
         </div>
         <button

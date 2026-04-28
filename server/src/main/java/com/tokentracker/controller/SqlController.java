@@ -23,25 +23,19 @@ import org.springframework.web.bind.annotation.RestController;
 public class SqlController {
   private static final int MAX_ROWS = 500;
   private static final Set<String> ALLOWED_START_TOKENS = Set.of("select", "with", "explain");
+  private static final Set<String> TRANSACTION_START_TOKENS = Set.of("begin");
   private static final Set<String> REJECTED_TOKENS = Set.of(
       "alter",
       "analyze",
       "attach",
-      "begin",
-      "commit",
       "create",
-      "delete",
       "detach",
       "drop",
-      "insert",
       "pragma",
       "reindex",
       "release",
-      "replace",
-      "rollback",
       "savepoint",
       "truncate",
-      "update",
       "vacuum");
 
   private final JdbcTemplate jdbcTemplate;
@@ -81,6 +75,69 @@ public class SqlController {
     });
   }
 
+  @PostMapping("/transaction")
+  public SqlQueryResponse executeTransaction(@RequestBody SqlQueryRequest request) {
+    if (request == null || request.sql() == null || request.sql().isBlank()) {
+      throw new InvalidSqlQueryException("sql is required");
+    }
+
+    String sql = request.sql().trim();
+    List<String> tokens = tokenizeSql(sql);
+    if (tokens.isEmpty() || !TRANSACTION_START_TOKENS.contains(tokens.getFirst())) {
+      throw new InvalidSqlQueryException("transaction sql must start with BEGIN");
+    }
+
+    for (String token : tokens) {
+      if (REJECTED_TOKENS.contains(token)) {
+        throw new InvalidSqlQueryException("sql contains a disallowed statement or command: " + token);
+      }
+    }
+
+    List<String> statements = splitStatements(sql);
+    List<Map<String, Object>> results = new ArrayList<>();
+
+    jdbcTemplate.execute((java.sql.Connection connection) -> {
+      boolean originalAutoCommit = connection.getAutoCommit();
+      connection.setAutoCommit(true);
+      try {
+        for (String stmt : statements) {
+          String trimmed = stmt.trim();
+          if (trimmed.isEmpty()) continue;
+          try (java.sql.Statement s = connection.createStatement()) {
+            boolean hasResultSet = s.execute(trimmed);
+            if (hasResultSet) {
+              try (java.sql.ResultSet rs = s.getResultSet()) {
+                ResultSetMetaData meta = rs.getMetaData();
+                int cols = meta.getColumnCount();
+                while (rs.next()) {
+                  Map<String, Object> row = new LinkedHashMap<>();
+                  for (int i = 1; i <= cols; i++) {
+                    row.put(meta.getColumnLabel(i), rs.getObject(i));
+                  }
+                  results.add(row);
+                }
+              }
+            } else {
+              Map<String, Object> row = new LinkedHashMap<>();
+              row.put("result", trimmed.toUpperCase(Locale.ROOT).startsWith("COMMIT")
+                  ? "Transaction committed successfully"
+                  : trimmed.toUpperCase(Locale.ROOT).startsWith("ROLLBACK")
+                      ? "Transaction rolled back"
+                      : s.getUpdateCount() + " row(s) affected");
+              results.add(row);
+            }
+          }
+        }
+      } finally {
+        connection.setAutoCommit(originalAutoCommit);
+      }
+      return null;
+    });
+
+    List<String> columns = results.isEmpty() ? List.of("result") : new ArrayList<>(results.getFirst().keySet());
+    return new SqlQueryResponse(columns, results, results.size());
+  }
+
   @ExceptionHandler(InvalidSqlQueryException.class)
   public ResponseEntity<Map<String, String>> handleInvalidSql(InvalidSqlQueryException exception) {
     return ResponseEntity.badRequest().body(Map.of("error", exception.getMessage()));
@@ -92,6 +149,39 @@ public class SqlController {
         ? exception.getMessage()
         : exception.getMostSpecificCause().getMessage();
     return ResponseEntity.badRequest().body(Map.of("error", message));
+  }
+
+  private static List<String> splitStatements(String sql) {
+    List<String> statements = new ArrayList<>();
+    StringBuilder current = new StringBuilder();
+    int index = 0;
+    while (index < sql.length()) {
+      char c = sql.charAt(index);
+      if (c == '\'') {
+        int end = skipQuoted(sql, index, '\'');
+        current.append(sql, index, end);
+        index = end;
+      } else if (c == '"') {
+        int end = skipQuoted(sql, index, '"');
+        current.append(sql, index, end);
+        index = end;
+      } else if (c == ';') {
+        String stmt = current.toString().trim();
+        if (!stmt.isEmpty()) {
+          statements.add(stmt);
+        }
+        current.setLength(0);
+        index++;
+      } else {
+        current.append(c);
+        index++;
+      }
+    }
+    String remaining = current.toString().trim();
+    if (!remaining.isEmpty()) {
+      statements.add(remaining);
+    }
+    return statements;
   }
 
   private static String validateSql(SqlQueryRequest request) {

@@ -10,10 +10,22 @@ import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Configuration
 public class DatabaseConfig {
+  @Bean
+  public DataSourceTransactionManager transactionManager(DataSource dataSource) {
+    return new DataSourceTransactionManager(dataSource);
+  }
+
+  @Bean
+  public TransactionTemplate transactionTemplate(DataSourceTransactionManager transactionManager) {
+    return new TransactionTemplate(transactionManager);
+  }
+
   @Bean
   public DataSource dataSource(@Value("${app.sqlite.path}") String sqlitePath) throws IOException {
     Path databasePath = resolveDatabasePath(sqlitePath);

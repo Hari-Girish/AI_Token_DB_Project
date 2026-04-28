@@ -1,0 +1,8 @@
+-- INSERT: Add a new prompt and link it to a new chat history record
+-- Inserts a new Prompt using model_id 1 (GPT-4o), then a ChatHistory entry referencing it
+
+INSERT INTO Prompt (prompt_id, model_id, prompt_date, token_usage, prompt_time)
+VALUES (41, 1, '2026-04-28', 3200, '10:00:00');
+
+INSERT INTO ChatHistory (chat_history_id, prompt_id, usage_type)
+VALUES (41, 41, 'research');

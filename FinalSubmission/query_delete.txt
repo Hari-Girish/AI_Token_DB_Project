@@ -1,0 +1,8 @@
+-- DELETE: Remove a chat history entry and its associated prompt
+-- Deletes ChatHistory record 40 and the Prompt it references (prompt_id = 40)
+
+DELETE FROM ChatHistory
+WHERE chat_history_id = 40;
+
+DELETE FROM Prompt
+WHERE prompt_id = 40;

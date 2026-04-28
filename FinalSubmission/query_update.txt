@@ -1,0 +1,6 @@
+-- UPDATE: Change a personal user's subscription plan
+-- Updates ssn '105-15-1005' from their current plan to the Anthropic Business plan (plan_id = 9)
+
+UPDATE PersonalUser
+SET plan_id = 9
+WHERE ssn = '105-15-1005';
