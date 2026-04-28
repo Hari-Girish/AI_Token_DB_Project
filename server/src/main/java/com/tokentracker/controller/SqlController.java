@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/sql")
 public class SqlController {
   private static final int MAX_ROWS = 500;
-  private static final Set<String> ALLOWED_START_TOKENS = Set.of("select", "with", "explain");
+  private static final Set<String> ALLOWED_START_TOKENS = Set.of("select", "with", "explain", "insert", "update", "delete", "replace");
   private static final Set<String> TRANSACTION_START_TOKENS = Set.of("begin");
   private static final Set<String> REJECTED_TOKENS = Set.of(
       "alter",
@@ -44,10 +44,19 @@ public class SqlController {
     this.jdbcTemplate = jdbcTemplate;
   }
 
+  private static final Set<String> DML_START_TOKENS = Set.of("insert", "update", "delete", "replace");
+
   @PostMapping("/query")
-  @Transactional(readOnly = true)
   public SqlQueryResponse query(@RequestBody SqlQueryRequest request) {
     String sql = validateSql(request);
+    String firstToken = tokenizeSql(sql).getFirst();
+
+    if (DML_START_TOKENS.contains(firstToken)) {
+      int affected = jdbcTemplate.update(sql);
+      Map<String, Object> row = new LinkedHashMap<>();
+      row.put("result", affected + " row(s) affected");
+      return new SqlQueryResponse(List.of("result"), List.of(row), 1);
+    }
 
     return jdbcTemplate.query(connection -> {
       var statement = connection.prepareStatement(sql);

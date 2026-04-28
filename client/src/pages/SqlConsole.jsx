@@ -42,7 +42,7 @@ export default function SqlConsole() {
         <div>
           <h1 className="text-2xl font-bold text-slate-950">SQL Console</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Run SELECT queries or BEGIN TRANSACTION blocks against the token usage database.
+            Run SELECT, INSERT, UPDATE, DELETE, or BEGIN TRANSACTION blocks against the token usage database.
           </p>
         </div>
         <button
