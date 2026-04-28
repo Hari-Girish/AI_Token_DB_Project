@@ -2,17 +2,13 @@ services:
   - type: web
     name: token-tracker-api
     runtime: docker
-    plan: starter
+    plan: free
     rootDir: server
     dockerfilePath: ./Dockerfile
     envVars:
       - key: PORT
         value: 3001
       - key: SQLITE_DB_PATH
-        value: /var/data/database.db
+        value: /app/data/database.db
       - key: CLIENT_ORIGIN
-        sync: false
-    disk:
-      name: token-tracker-sqlite
-      mountPath: /var/data
-      sizeGB: 1
+        value: https://token-tracker-cse3241.vercel.app
