@@ -52,9 +52,14 @@ public class SqlController {
     String firstToken = tokenizeSql(sql).getFirst();
 
     if (DML_START_TOKENS.contains(firstToken)) {
-      int affected = jdbcTemplate.update(sql);
+      List<String> statements = splitStatements(sql);
+      int totalAffected = 0;
+      for (String stmt : statements) {
+        if (stmt.isBlank()) continue;
+        totalAffected += jdbcTemplate.update(stmt);
+      }
       Map<String, Object> row = new LinkedHashMap<>();
-      row.put("result", affected + " row(s) affected");
+      row.put("result", totalAffected + " row(s) affected");
       return new SqlQueryResponse(List.of("result"), List.of(row), 1);
     }
 
@@ -206,7 +211,7 @@ public class SqlController {
 
     String firstToken = tokens.getFirst();
     if (!ALLOWED_START_TOKENS.contains(firstToken)) {
-      throw new InvalidSqlQueryException("sql must start with SELECT, WITH, or EXPLAIN");
+      throw new InvalidSqlQueryException("sql must start with SELECT, WITH, EXPLAIN, INSERT, UPDATE, DELETE, or BEGIN");
     }
 
     for (String token : tokens) {
@@ -215,7 +220,7 @@ public class SqlController {
       }
     }
 
-    if (hasMultipleStatements(sql)) {
+    if (!DML_START_TOKENS.contains(firstToken) && hasMultipleStatements(sql)) {
       throw new InvalidSqlQueryException("sql must contain only one statement");
     }
 
